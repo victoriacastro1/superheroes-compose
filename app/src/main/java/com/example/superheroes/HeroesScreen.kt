@@ -40,13 +40,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,12 +72,18 @@ fun HeroesList(
 ) {
     val visibleState = remember {
         MutableTransitionState(false).apply {
-            // Start the animation immediately.
             targetState = true
         }
     }
 
-    // Fade in entry animation for the entire list
+    var isReversed by remember { mutableStateOf(false) }
+
+    val orderedHeroes = if (isReversed) {
+        heroes.reversed()
+    } else {
+        heroes
+    }
+
     AnimatedVisibility(
         visibleState = visibleState,
         enter = fadeIn(
@@ -83,19 +93,30 @@ fun HeroesList(
         modifier = modifier
     ) {
         LazyColumn(contentPadding = contentPadding) {
-            itemsIndexed(heroes) { index, hero ->
+
+            item {
+                Button(
+                    onClick = { isReversed = !isReversed },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text("Invertir orden")
+                }
+            }
+
+            itemsIndexed(orderedHeroes) { index, hero ->
                 HeroListItem(
                     hero = hero,
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 8.dp)
-                        // Animate each list item to slide in vertically
                         .animateEnterExit(
                             enter = slideInVertically(
                                 animationSpec = spring(
                                     stiffness = StiffnessVeryLow,
                                     dampingRatio = DampingRatioLowBouncy
                                 ),
-                                initialOffsetY = { it * (index + 1) } // staggered entrance
+                                initialOffsetY = { it * (index + 1) }
                             )
                         )
                 )
@@ -134,7 +155,6 @@ fun HeroListItem(
                 modifier = Modifier
                     .size(72.dp)
                     .clip(RoundedCornerShape(8.dp))
-
             ) {
                 Image(
                     painter = painterResource(hero.imageRes),
@@ -165,13 +185,9 @@ fun HeroPreview() {
 @Composable
 fun HeroesPreview() {
     SuperheroesTheme(darkTheme = false) {
-        Surface (
+        Surface(
             color = MaterialTheme.colorScheme.background
         ) {
-            /* Important: It is not a good practice to access data source directly from the UI.
-            In later units you will learn how to use ViewModel in such scenarios that takes the
-            data source as a dependency and exposes heroes.
-            */
             HeroesList(heroes = HeroesRepository.heroes)
         }
     }
